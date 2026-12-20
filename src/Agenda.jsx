@@ -17,9 +17,15 @@ export function sousEvt(e) {
 }
 
 /** Les prochains soins des chats, montrés dans le calendrier (ils se gèrent dans Animaux). */
-export const soinsCommeEvts = (d) => Object.fromEntries(rappelsSoins(d.soins).map((s) => [`soin-${s.id}`, {
-  titre: `${d.animaux[s.animal]?.nom || 'Chat'} : ${(s.nom || typeSoin(s.type)[1]).toLowerCase()}`, type: 'soin', date: s.prochain, qui: 'tous', rappel: 0,
-}]));
+export const soinsCommeEvts = (d) => ({
+  ...Object.fromEntries(rappelsSoins(d.soins).map((s) => [`soin-${s.id}`, {
+    titre: `${d.animaux[s.animal]?.nom || 'Chat'} : ${(s.nom || typeSoin(s.type)[1]).toLowerCase()}`, type: 'soin', date: s.prochain, qui: 'tous', rappel: 0,
+  }])),
+  // Anniversaire de chaque chat dont on connaît la date de naissance.
+  ...Object.fromEntries(Object.entries(d.animaux || {}).filter(([, a]) => a.naissance).map(([id, a]) => [`soin-anniv-${id}`, {
+    titre: a.nom, type: 'anniv', date: a.naissance, annuel: true, anneeConnue: true, qui: 'tous', rappel: 1,
+  }])),
+});
 
 export function LigneEvt({ e, onOuvrir }) {
   const ty = e.type === 'soin' ? ['soin', 'Soin', '🐾', { rappel: 0 }] : typeEvt(e.type);
@@ -43,7 +49,7 @@ export default function Agenda({ d, ecrire, montrer, ouvrir }) {
   const [filtre, setFiltre] = useState('tout');
   const [edition, setEdition] = useState(null); // id ou { nouveau: type, date? }
   const [jour, setJour] = useState(null);
-  const liste = aVenir(d.evenements).filter((e) => filtre === 'tout' || e.type === filtre);
+  const liste = aVenir({ ...d.evenements, ...soinsCommeEvts(d) }).filter((e) => filtre === 'tout' || e.type === filtre);
   const duJour = jour ? Object.entries(joursDuMois({ ...d.evenements, ...soinsCommeEvts(d) }, jour.slice(0, 7))[jour] || {}).map(([, e]) => ({ ...e, ...aVenirUn(e, jour) })).filter((e) => filtre === 'tout' || e.type === filtre) : [];
   const ouvrirEvt = (id) => (String(id).startsWith('soin-') ? ouvrir('animaux') : setEdition(id));
   const anciens = passes(d.evenements).filter((e) => filtre === 'tout' || e.type === filtre);
@@ -83,7 +89,7 @@ export default function Agenda({ d, ecrire, montrer, ouvrir }) {
       {groupes.map((g) => (
         <section key={g.cle} className="carte rayon" aria-label={g.titre}>
           <h2 className="rayon-titre mois-titre">{g.titre}</h2>
-          <ul className="articles">{g.evts.map((e) => <LigneEvt key={e.id} e={e} onOuvrir={setEdition} />)}</ul>
+          <ul className="articles">{g.evts.map((e) => <LigneEvt key={e.id} e={e} onOuvrir={ouvrirEvt} />)}</ul>
         </section>
       ))}
 
