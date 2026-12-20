@@ -1,0 +1,166 @@
+import { useState } from 'react';
+import { SUPPR, nouvelId } from './useHome.js';
+import { aujourdhui, quand, dateCourte, dateLongue, depuisIso, nomMois } from './lib/dates.js';
+import { TYPES_EVT, typeEvt, aVenir, passes, ageFete, PERSONNES } from './lib/home.js';
+import { IC, Icone, Feuille } from './ui.jsx';
+
+export function sousEvt(e) {
+  const morceaux = [];
+  if (e.enCours) morceaux.push(`en cours, jusqu'au ${dateCourte(e.fin)}`);
+  else if (e.fin && e.fin !== e.date) morceaux.push(`${dateCourte(e.le)} → ${dateCourte(e.fin)} · ${quand(e.le)}`);
+  else morceaux.push(`${dateLongue(e.le)}${e.heure ? ` à ${e.heure}` : ''} · ${quand(e.le)}`);
+  const n = ageFete(e);
+  if (n) morceaux.push(`${n} ans`);
+  if (e.type === 'papier') morceaux.push('expire');
+  return morceaux.join(' · ');
+}
+
+export function LigneEvt({ e, onOuvrir }) {
+  const ty = typeEvt(e.type);
+  const urgent = e.enCours || e.jours <= (e.rappel ?? ty[3].rappel);
+  return (
+    <li className={'article evt' + (urgent ? ' proche' : '')}>
+      <button className="article-txt avec-emoji" onClick={() => onOuvrir(e.id)}>
+        <span className="emoji-evt" aria-hidden="true">{ty[2]}</span>
+        <span className="pile serre">
+          <span className="article-nom">{e.titre}</span>
+          <span className="article-sous">{sousEvt(e)}</span>
+        </span>
+      </button>
+      {e.qui && e.qui !== 'tous' && <span className={'tag ' + e.qui}>{PERSONNES[e.qui]}</span>}
+    </li>
+  );
+}
+
+export default function Agenda({ d, ecrire, montrer }) {
+  const [filtre, setFiltre] = useState('tout');
+  const [edition, setEdition] = useState(null); // id ou { nouveau: type }
+  const liste = aVenir(d.evenements).filter((e) => filtre === 'tout' || e.type === filtre);
+  const anciens = passes(d.evenements).filter((e) => filtre === 'tout' || e.type === filtre);
+
+  // Regroupés par mois.
+  const groupes = [];
+  for (const e of liste) {
+    const dt = depuisIso(e.enCours ? aujourdhui() : e.le);
+    const cle = `${dt.getFullYear()}-${dt.getMonth()}`;
+    let g = groupes.at(-1);
+    if (!g || g.cle !== cle) { g = { cle, titre: `${nomMois(dt.getMonth())} ${dt.getFullYear()}`, evts: [] }; groupes.push(g); }
+    g.evts.push(e);
+  }
+
+  return (
+    <div className="pile large">
+      <div className="barre-outils">
+        <div className="puces defile" role="group" aria-label="Filtrer">
+          <button className={'puce' + (filtre === 'tout' ? ' active' : '')} onClick={() => setFiltre('tout')}>Tout</button>
+          {TYPES_EVT.map(([k, l, em]) => <button key={k} className={'puce' + (filtre === k ? ' active' : '')} onClick={() => setFiltre(k)}>{em} {l}</button>)}
+        </div>
+        <button className="btn-noir avec-ico" onClick={() => setEdition({ nouveau: filtre === 'tout' ? 'rdv' : filtre })}><Icone d={IC.plus} taille={18} /> Ajouter</button>
+      </div>
+
+      {groupes.map((g) => (
+        <section key={g.cle} className="carte rayon" aria-label={g.titre}>
+          <h2 className="rayon-titre mois-titre">{g.titre}</h2>
+          <ul className="articles">{g.evts.map((e) => <LigneEvt key={e.id} e={e} onOuvrir={setEdition} />)}</ul>
+        </section>
+      ))}
+
+      {!liste.length && (
+        <div className="carte vide">
+          <span className="grand-emoji" aria-hidden="true">🗓️</span>
+          <b>{filtre === 'tout' ? "Rien à l'agenda" : 'Rien dans cette catégorie'}</b>
+          <p className="muet">Anniversaires (rappelés chaque année), vacances, rendez-vous et papiers à renouveler, avec un rappel avant la date.</p>
+          <div className="puces centre">
+            {TYPES_EVT.slice(0, 4).map(([k, l, em]) => <button key={k} className="puce" onClick={() => setEdition({ nouveau: k })}>{em} {l}</button>)}
+          </div>
+        </div>
+      )}
+
+      {anciens.length > 0 && (
+        <details className="carte placard">
+          <summary><b>Passés</b> <span className="muet">({anciens.length})</span></summary>
+          <ul className="articles">
+            {anciens.slice(0, 30).map((e) => (
+              <li key={e.id} className="article">
+                <button className="article-txt" onClick={() => setEdition(e.id)}>
+                  <span className="article-nom">{typeEvt(e.type)[2]} {e.titre}</span>
+                  <span className="article-sous">{dateCourte(e.date, true)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {edition && <EditionEvt init={edition} d={d} ecrire={ecrire} montrer={montrer} onFermer={() => setEdition(null)} />}
+    </div>
+  );
+}
+
+const RAPPELS = [[0, 'Le jour même'], [1, 'La veille'], [3, '3 jours avant'], [7, '1 semaine avant'], [14, '2 semaines avant'], [30, '1 mois avant'], [60, '2 mois avant'], [90, '3 mois avant']];
+
+export function EditionEvt({ init, d, ecrire, montrer, onFermer }) {
+  const nouveau = typeof init === 'object';
+  const [e, setE] = useState(() => {
+    if (!nouveau) return { ...d.evenements[init] };
+    const ty = typeEvt(init.nouveau);
+    return { titre: '', type: ty[0], date: aujourdhui(), annuel: ty[3].annuel, anneeConnue: ty[0] === 'anniv', rappel: ty[3].rappel, qui: 'tous', notes: '' };
+  });
+  const maj = (champs) => setE({ ...e, ...champs });
+  const ty = typeEvt(e.type);
+  const enregistrer = () => {
+    const propre = { ...e, titre: e.titre.trim() };
+    if (!propre.fin || propre.fin < propre.date) delete propre.fin;
+    if (!propre.heure) delete propre.heure;
+    ecrire({ [`evenements.${nouveau ? nouvelId() : init}`]: propre });
+    onFermer();
+  };
+  const supprimer = () => {
+    const v = d.evenements[init];
+    ecrire({ [`evenements.${init}`]: SUPPR });
+    onFermer();
+    montrer(`${v.titre} supprimé.`, () => ecrire({ [`evenements.${init}`]: v }));
+  };
+  const placeholder = { anniv: 'ex. Laura, Maman, Willow', papier: "ex. Carte d'identité de Flo", vacances: 'ex. Ski à Annecy', rdv: 'ex. Dentiste Laura', fete: 'ex. Mariage de Léa' }[e.type] || '';
+
+  return (
+    <Feuille titre={nouveau ? 'Ajouter à l\'agenda' : e.titre || 'Événement'} onFermer={onFermer}
+      pied={<>{nouveau ? <button className="lien" onClick={onFermer}>Annuler</button> : <button className="lien rouge" onClick={supprimer}>Supprimer</button>}
+        <button className="btn-noir" disabled={!e.titre.trim()} onClick={enregistrer}>Enregistrer</button></>}>
+      <div className="puces">
+        {TYPES_EVT.map(([k, l, em, def]) => (
+          <button key={k} className={'puce' + (e.type === k ? ' active' : '')} onClick={() => maj({ type: k, annuel: def.annuel, rappel: def.rappel, anneeConnue: k === 'anniv' })}>{em} {l}</button>
+        ))}
+      </div>
+      <label className="champ"><span className="lbl">{e.type === 'anniv' ? 'Anniversaire de' : 'Titre'}</span>
+        <input data-focus className="in" value={e.titre} placeholder={placeholder} onChange={(ev) => maj({ titre: ev.target.value })} /></label>
+      <div className="deux-champs">
+        <label className="champ"><span className="lbl">{e.type === 'papier' ? 'Expire le' : e.type === 'anniv' ? 'Date de naissance' : e.type === 'vacances' ? 'Du' : 'Le'}</span>
+          <input className="in" type="date" value={e.date} onChange={(ev) => maj({ date: ev.target.value || aujourdhui() })} /></label>
+        {e.type === 'vacances'
+          ? <label className="champ"><span className="lbl">Au</span>
+              <input className="in" type="date" value={e.fin || ''} min={e.date} onChange={(ev) => maj({ fin: ev.target.value })} /></label>
+          : e.type !== 'anniv' && e.type !== 'papier' && <label className="champ"><span className="lbl">Heure</span>
+              <input className="in" type="time" value={e.heure || ''} onChange={(ev) => maj({ heure: ev.target.value })} /></label>}
+      </div>
+      {e.type === 'anniv' && (
+        <label className="case"><input type="checkbox" checked={Boolean(e.anneeConnue)} onChange={(ev) => maj({ anneeConnue: ev.target.checked })} /> Je connais l'année (pour afficher l'âge)</label>
+      )}
+      {e.type !== 'anniv' && (
+        <label className="case"><input type="checkbox" checked={Boolean(e.annuel)} onChange={(ev) => maj({ annuel: ev.target.checked })} /> Revient chaque année</label>
+      )}
+      <span className="lbl">Pour</span>
+      <div className="segment segment-large">
+        <button aria-pressed={e.qui === 'tous' || !e.qui} onClick={() => maj({ qui: 'tous' })}>Les deux</button>
+        {Object.entries(PERSONNES).map(([k, v]) => <button key={k} aria-pressed={e.qui === k} onClick={() => maj({ qui: k })}>{v}</button>)}
+      </div>
+      <label className="champ"><span className="lbl">Rappel</span>
+        <select className="in" value={e.rappel ?? ty[3].rappel} onChange={(ev) => maj({ rappel: Number(ev.target.value) })}>
+          {RAPPELS.map(([n, l]) => <option key={n} value={n}>{l}</option>)}
+        </select></label>
+      {e.type === 'papier' && <p className="petit muet">Comptez large : un passeport ou une carte d'identité demande souvent plusieurs semaines de rendez-vous en mairie.</p>}
+      <label className="champ"><span className="lbl">Notes</span>
+        <textarea className="in zone" rows={2} value={e.notes || ''} placeholder={e.type === 'anniv' ? 'Idées de cadeau…' : 'Adresse, documents à prendre…'} onChange={(ev) => maj({ notes: ev.target.value })} /></label>
+    </Feuille>
+  );
+}
