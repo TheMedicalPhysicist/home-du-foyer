@@ -1,6 +1,6 @@
 import { SUPPR, nouvelId } from './useHome.js';
 import { aujourdhui } from './lib/dates.js';
-import { aQui, PERSONNES, faitsAnciens } from './lib/home.js';
+import { aQui, PERSONNES, faitsAnciens, uneFois } from './lib/home.js';
 import { vibrer } from './ui.jsx';
 
 /** Marque une tâche comme faite (par la personne du compte, sinon celle dont c'était le tour), avec « Annuler ». */
@@ -12,6 +12,12 @@ export function faireTache({ d, ecrire, montrer, qui }, id, par) {
   const fid = nouvelId();
   const le = aujourdhui();
   const vieux = faitsAnciens(d.faits, le);
+  if (uneFois(t)) {
+    // Tâche ponctuelle (petits travaux) : elle quitte la liste, mais reste dans le journal.
+    ecrire({ [`taches.${id}`]: SUPPR, [`faits.${fid}`]: { t: id, nom: t.nom, par: p, le, h: new Date().toISOString() } });
+    montrer(`${t.nom} : terminé ✓`, () => ecrire({ [`taches.${id}`]: t, [`faits.${fid}`]: SUPPR }));
+    return;
+  }
   ecrire({
     [`taches.${id}.derniere`]: le,
     [`taches.${id}.dernierPar`]: p,

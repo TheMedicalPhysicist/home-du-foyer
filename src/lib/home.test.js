@@ -28,6 +28,9 @@ describe('tâches', () => {
     expect(etatTache(t, '2026-12-20')).toEqual({ jours: -1, etat: 'retard' });
     expect(prochaine({ freq: { n: 1, u: 'semaine' }, debut: '2026-12-22' })).toBe('2026-12-22');
   });
+  it('une seule fois : due à sa date', () => {
+    expect(prochaine({ nom: 'Ampoule', freq: { n: 0, u: 'une' }, debut: '2026-12-21' })).toBe('2026-12-21');
+  });
   it('remettre à plus tard', () => {
     expect(prochaine({ ...t, reporte: '2026-12-22' })).toBe('2026-12-22');
     expect(prochaine({ ...t, reporte: '2026-12-10' })).toBe('2026-12-19');

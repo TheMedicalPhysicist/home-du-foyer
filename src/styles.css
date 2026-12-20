@@ -919,3 +919,6 @@ h3 { font-family: var(--titre); font-size: 17px; margin: 0; }
 .point-qui.flo { background: var(--flo-clair); color: var(--flo-txt); }
 .point-qui.laura { background: var(--laura-clair); color: var(--laura-txt); }
 .compte-rebours { font: 700 13px var(--titre); padding: 4px 9px; border-radius: 999px; background: var(--barre, var(--encre)); color: var(--sur-encre); margin-right: 6px; flex: none; }
+.grille-groupes { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); align-items: start; }
+@media (max-width: 820px) { .grille-groupes { grid-template-columns: 1fr; } }
+.mini-courbe { margin-left: auto; color: var(--flo); flex: none; }

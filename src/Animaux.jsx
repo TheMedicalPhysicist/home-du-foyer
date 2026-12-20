@@ -74,6 +74,7 @@ export default function Animaux({ d, ecrire, montrer }) {
                 {dernier
                   ? <span><b>{String(dernier.kg).replace('.', ',')} kg</b> <span className="muet petit">le {dateCourte(dernier.le)}{avant ? ` (${dernier.kg >= avant.kg ? '+' : ''}${(dernier.kg - avant.kg).toFixed(1).replace('.', ',')})` : ''}</span></span>
                   : <span className="muet">Ajouter une pesée</span>}
+                {poids.length > 1 && <MiniCourbe valeurs={poids.slice(-8).map((x) => x.kg)} />}
               </button>
               {siens.length > 0 ? (
                 <ul className="articles soins">
@@ -339,4 +340,14 @@ async function partagerFiche(a, id, d, montrer) {
     if (navigator.share) await navigator.share({ title: `Fiche de ${a.nom}`, text: texte });
     else { await navigator.clipboard.writeText(texte); montrer('Fiche copiée : collez-la dans un message.'); }
   } catch (e) { if (e?.name !== 'AbortError') montrer('Partage impossible ici.'); }
+}
+
+function MiniCourbe({ valeurs }) {
+  const max = Math.max(...valeurs), min = Math.min(...valeurs);
+  const pts = valeurs.map((v, i) => `${2 + (i * 56) / (valeurs.length - 1)},${18 - ((v - min) / Math.max(0.1, max - min)) * 14}`).join(' ');
+  return (
+    <svg className="mini-courbe" viewBox="0 0 60 20" width="60" height="20" aria-hidden="true">
+      <polyline points={pts} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
 }

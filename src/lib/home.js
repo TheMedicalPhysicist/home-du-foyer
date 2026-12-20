@@ -8,6 +8,7 @@ export const autre = (p) => (p === 'flo' ? 'laura' : 'flo');
 /* ---------------- Tâches ---------------- */
 
 export const FREQUENCES = [
+  [0, 'une', 'Une seule fois'],
   [1, 'jour', 'Tous les jours'],
   [2, 'jour', 'Tous les 2 jours'],
   [3, 'jour', 'Tous les 3 jours'],
@@ -18,6 +19,7 @@ export const FREQUENCES = [
   [6, 'mois', 'Tous les 6 mois'],
   [1, 'an', 'Chaque année'],
 ];
+export const uneFois = (t) => t.freq?.u === 'une';
 export const libelleFreq = (f) => FREQUENCES.find(([n, u]) => n === f?.n && u === f?.u)?.[2]
   || `Tous les ${f?.n} ${f?.u === 'mois' ? 'mois' : f?.u + 's'}`;
 

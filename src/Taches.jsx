@@ -125,6 +125,7 @@ export default function Taches({ d, ecrire, qui, montrer }) {
         <button className="btn-noir avec-ico" onClick={() => setEdition('nouvelle')}><Icone d={IC.plus} taille={18} /> Tâche</button>
       </div>
 
+      <div className="grille-groupes">
       {groupes.filter((g) => g.taches.length).map((g) => (
         <section key={g.k} className={'carte rayon groupe-' + g.k} aria-label={g.titre}>
           <h2 className="rayon-titre">{g.titre} <span className="muet petit">{g.taches.length}</span></h2>
@@ -133,6 +134,7 @@ export default function Taches({ d, ecrire, qui, montrer }) {
           </ul>
         </section>
       ))}
+      </div>
       {!liste.length && <p className="muet">Rien pour {PERSONNES[filtre]} en ce moment.</p>}
 
       {enPause.length > 0 && (
@@ -211,7 +213,7 @@ export function EditionTache({ id, d, ecrire, ctx, montrer, onFermer }) {
         </div>
       )}
       <label className="champ"><span className="lbl">Nom</span>
-        <input data-focus={nouvelle ? '' : undefined} className="in" value={t.nom} placeholder="ex. Arroser les plantes" onChange={(e) => maj('nom', e.target.value)} /></label>
+        <input data-focus={nouvelle ? '' : undefined} className="in" value={t.nom} placeholder="ex. Arroser les plantes, changer l'ampoule du couloir" onChange={(e) => maj('nom', e.target.value)} /></label>
       <label className="champ"><span className="lbl">Revient</span>
         <select className="in" value={cleFreq(t.freq)} onChange={(e) => { const [n, u] = e.target.value.split('-'); maj('freq', { n: Number(n), u }); }}>
           {FREQUENCES.map(([n, u, l]) => <option key={`${n}-${u}`} value={`${n}-${u}`}>{l}</option>)}
@@ -227,7 +229,7 @@ export function EditionTache({ id, d, ecrire, ctx, montrer, onFermer }) {
           {PIECES.map(([k, l, em]) => <option key={k} value={k}>{em} {l}</option>)}
         </select></label>
       {nouvelle && (
-        <label className="champ"><span className="lbl">À faire la première fois le</span>
+        <label className="champ"><span className="lbl">{t.freq?.u === 'une' ? 'À faire le' : 'À faire la première fois le'}</span>
           <input className="in" type="date" value={t.debut} onChange={(e) => maj('debut', e.target.value || aujourdhui())} /></label>
       )}
       {!nouvelle && (
