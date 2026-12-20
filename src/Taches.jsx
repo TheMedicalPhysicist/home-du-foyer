@@ -17,6 +17,7 @@ export function LigneTache({ t, ctx, onOuvrir, sansPiece }) {
   const [fini, setFini] = useState(false);
   const [dx, setDx] = useState(0);
   const depart = useRef(null);
+  const vientDeGlisser = useRef(false);
   const finir = () => {
     if (fini) return;
     setFini(true);
@@ -32,17 +33,21 @@ export function LigneTache({ t, ctx, onOuvrir, sansPiece }) {
       if (!d.actif && Math.abs(y) > 12) { depart.current = null; setDx(0); return; }
       if (x > 10) { d.actif = true; setDx(Math.min(x, 140)); }
     },
-    onPointerUp: () => { const d = depart.current; depart.current = null; if (d?.actif && dx > 90) finir(); else setDx(0); },
+    onPointerUp: () => {
+      const d = depart.current; depart.current = null;
+      if (d?.actif) { vientDeGlisser.current = true; setTimeout(() => { vientDeGlisser.current = false; }, 80); }
+      if (d?.actif && dx > 90) finir(); else setDx(0);
+    },
     onPointerCancel: () => { depart.current = null; setDx(0); },
   };
   return (
     <li className={'article tache e-' + t.etat + (fini ? ' fini' : '')} {...toucher}>
       <span className="glisse-fond" aria-hidden="true" style={{ opacity: Math.min(1, dx / 90) }}>✓ Fait</span>
       <div className="glisse" style={dx ? { transform: `translateX(${dx}px)`, transition: 'none' } : undefined}>
-        <button className="case-cocher" aria-label={`${t.nom} : marquer comme fait`} onClick={finir}>
+        <button className="case-cocher" aria-label={`${t.nom} : marquer comme fait`} onClick={() => !vientDeGlisser.current && finir()}>
           <span className="rond-coche">{fini && <Icone d={IC.check} taille={16} />}</span>
         </button>
-        <button className="article-txt" onClick={() => !dx && onOuvrir(t.id)}>
+        <button className="article-txt" onClick={() => !vientDeGlisser.current && onOuvrir(t.id)}>
           <span className="article-nom">{sansPiece ? '' : <span aria-hidden="true">{p[2]} </span>}{t.nom}</span>
           <span className="article-sous">
             <span className={'echeance e-' + t.etat}>{libelleEtat(t)}</span> · {libelleFreq(t.freq)}
