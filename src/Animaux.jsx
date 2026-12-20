@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { SUPPR, nouvelId } from './useHome.js';
+import { SUPPR, nouvelId, ajouterAuxCourses } from './useHome.js';
 import { aujourdhui, quand, dateCourte, age } from './lib/dates.js';
 import { telVeto, TYPES_SOINS, typeSoin, prochainPropose, rappelsSoins, peseesDe, etatStock, racheter } from './lib/home.js';
 import { IC, Icone, Feuille, vibrer } from './ui.jsx';
@@ -20,7 +20,7 @@ export function libelleSoin(s) {
 }
 export const etatSoin = (s) => (s.jours < 0 ? 'retard' : s.jours <= 7 ? 'jour' : 'plus-tard');
 
-export default function Animaux({ d, ecrire, montrer }) {
+export default function Animaux({ d, ecrire, montrer, qui }) {
   const [fiche, setFiche] = useState(null); // id d'animal ou 'nouveau'
   const [soin, setSoin] = useState(null); // { animal } ou { id }
   const [pesee, setPesee] = useState(null); // id d'animal
@@ -34,6 +34,12 @@ export default function Animaux({ d, ecrire, montrer }) {
       [`animaux.${nouvelId()}`]: { nom: 'Willow', couleur: COULEURS[0], ordre: 1 },
       [`animaux.${nouvelId()}`]: { nom: 'Ace', couleur: COULEURS[1], ordre: 2 },
     });
+  };
+  const auxCourses = (s) => {
+    vibrer();
+    // Sans attendre le serveur : hors ligne, l'ajout part au retour du réseau.
+    ajouterAuxCourses(s.nom, qui).catch(() => montrer("Impossible d'ajouter à la liste de courses pour le moment."));
+    montrer(`${s.nom} ajouté à la liste de courses ✓`);
   };
   const rachete = (s) => {
     vibrer();
@@ -127,6 +133,7 @@ export default function Animaux({ d, ecrire, montrer }) {
                   {s.etat === 'vide' ? `Sans doute fini depuis ${-s.jours} j` : s.jours === 0 ? 'Fini aujourd\'hui' : `Encore ${s.jours} j environ`} · fin vers le {dateCourte(s.fin)}
                 </span>
               </button>
+              {s.etat !== 'ok' && <button className="puce petite-puce" aria-label={`Ajouter ${s.nom} à la liste de courses`} onClick={() => auxCourses(s)}>🛒</button>}
               <button className={'puce petite-puce' + (s.etat !== 'ok' ? ' active' : '')} onClick={() => rachete(s)}>Racheté</button>
             </li>
           ))}

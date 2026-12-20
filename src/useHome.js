@@ -77,3 +77,14 @@ export function useHome(user) {
 
   return { donnees, etat, erreur, ecrire };
 }
+
+/**
+ * Ajoute un article à la liste de l'appli « Repas et courses » (document courses/principal,
+ * même projet Firebase, même règle membreDuFoyer). Rayon « Chats » pour les croquettes et la litière.
+ */
+export async function ajouterAuxCourses(nom, par = '', rayon = 'chats') {
+  if (DEMO) return;
+  await f.updateDoc(f.doc(db, 'courses', 'principal'), {
+    [`liste.${nouvelId()}`]: { nom, qte: '', rayon, coche: false, par, ordre: Date.now() },
+  });
+}
