@@ -51,7 +51,7 @@ export default function App({ user, onLogout }) {
     minuteur.current = setTimeout(() => setToast(null), 5000);
   };
 
-  if (donnees === undefined) return <div className="chargement" role="status">Chargement…</div>;
+  if (donnees === undefined) return <Chargement />;
 
   const ouvrir = (k) => { setOnglet(k); setMenuOuvert(false); };
   const statut = erreur ? 'Problème de connexion' : etat.enAttente ? 'Enregistrement…' : etat.enLigne ? 'À jour sur vos deux téléphones' : 'Hors ligne : les changements partiront au retour du réseau';
@@ -133,6 +133,7 @@ export default function App({ user, onLogout }) {
                 ))}
               </div>
               {!DEMO && <Notifications d={donnees} ecrire={ecrire} user={user} qui={qui} montrer={montrer} />}
+              <button className="btn-blanc" onClick={() => exporter(donnees)}>💾 Télécharger une sauvegarde</button>
               <span className="petit muet compte-mail">{DEMO ? 'Mode aperçu' : `Connecté : ${user?.email}`}</span>
               {!DEMO && <button className="btn-blanc" onClick={onLogout}>Se déconnecter</button>}
             </div>
@@ -156,4 +157,24 @@ function OngletBas({ k, label, ic, actif, ouvrir, centre }) {
       <Icone d={ic} /><span className="nav-texte">{label}</span>
     </button>
   );
+}
+
+export function Chargement() {
+  return (
+    <div className="chargement" role="status">
+      <img src="./icone.svg" alt="" width="64" height="64" className="pulse" />
+      <span>Chargement…</span>
+    </div>
+  );
+}
+
+/** Copie de toutes les données dans un fichier (sans les jetons de notification). */
+function exporter(d) {
+  const { notifs, ...reste } = d; // eslint-disable-line no-unused-vars
+  const url = URL.createObjectURL(new Blob([JSON.stringify(reste, null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `home-du-foyer-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from 'firebase/auth';
 import { auth } from './firebase.js';
-import App from './App.jsx';
+import App, { Chargement } from './App.jsx';
 import { DEMO } from './useHome.js';
 
 export default function Racine() {
@@ -29,7 +29,7 @@ export default function Racine() {
   };
 
   if (DEMO) return <App user={null} onLogout={() => {}} />;
-  if (user === undefined) return <div className="chargement" role="status">Chargement…</div>;
+  if (user === undefined) return <Chargement />;
   if (user) return <App user={user} onLogout={() => signOut(auth)} />;
 
   return (

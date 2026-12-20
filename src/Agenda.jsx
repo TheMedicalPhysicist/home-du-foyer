@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { SUPPR, nouvelId } from './useHome.js';
 import { aujourdhui, quand, dateCourte, dateLongue, depuisIso, nomMois, ajouter, ecart } from './lib/dates.js';
-import { TYPES_EVT, typeEvt, aVenir, passes, ageFete, PERSONNES, joursDuMois } from './lib/home.js';
+import { TYPES_EVT, typeEvt, aVenir, passes, ageFete, PERSONNES, joursDuMois, rappelsSoins, typeSoin } from './lib/home.js';
 import { fichierIcs } from './lib/ics.js';
 import { IC, Icone, Feuille } from './ui.jsx';
 
@@ -16,8 +16,13 @@ export function sousEvt(e) {
   return morceaux.join(' · ');
 }
 
+/** Les prochains soins des chats, montrés dans le calendrier (ils se gèrent dans Animaux). */
+export const soinsCommeEvts = (d) => Object.fromEntries(rappelsSoins(d.soins).map((s) => [`soin-${s.id}`, {
+  titre: `${d.animaux[s.animal]?.nom || 'Chat'} : ${(s.nom || typeSoin(s.type)[1]).toLowerCase()}`, type: 'soin', date: s.prochain, qui: 'tous', rappel: 0,
+}]));
+
 export function LigneEvt({ e, onOuvrir }) {
-  const ty = typeEvt(e.type);
+  const ty = e.type === 'soin' ? ['soin', 'Soin', '🐾', { rappel: 0 }] : typeEvt(e.type);
   const urgent = e.enCours || e.jours <= (e.rappel ?? ty[3].rappel);
   return (
     <li className={'article evt' + (urgent ? ' proche' : '')}>
@@ -34,12 +39,13 @@ export function LigneEvt({ e, onOuvrir }) {
   );
 }
 
-export default function Agenda({ d, ecrire, montrer }) {
+export default function Agenda({ d, ecrire, montrer, ouvrir }) {
   const [filtre, setFiltre] = useState('tout');
   const [edition, setEdition] = useState(null); // id ou { nouveau: type, date? }
   const [jour, setJour] = useState(null);
   const liste = aVenir(d.evenements).filter((e) => filtre === 'tout' || e.type === filtre);
-  const duJour = jour ? Object.entries(joursDuMois(d.evenements, jour.slice(0, 7))[jour] || {}).map(([, e]) => ({ ...e, ...aVenirUn(e, jour) })).filter((e) => filtre === 'tout' || e.type === filtre) : [];
+  const duJour = jour ? Object.entries(joursDuMois({ ...d.evenements, ...soinsCommeEvts(d) }, jour.slice(0, 7))[jour] || {}).map(([, e]) => ({ ...e, ...aVenirUn(e, jour) })).filter((e) => filtre === 'tout' || e.type === filtre) : [];
+  const ouvrirEvt = (id) => (String(id).startsWith('soin-') ? ouvrir('animaux') : setEdition(id));
   const anciens = passes(d.evenements).filter((e) => filtre === 'tout' || e.type === filtre);
 
   // Regroupés par mois.
@@ -70,7 +76,7 @@ export default function Agenda({ d, ecrire, montrer }) {
             <button className="ajout" onClick={() => setEdition({ nouveau: filtre === 'tout' ? 'rdv' : filtre, date: jour })}>+ Ce jour-là</button>
           </div>
           {duJour.length
-            ? <ul className="articles">{duJour.map((e) => <LigneEvt key={e.id} e={e} onOuvrir={setEdition} />)}</ul>
+            ? <ul className="articles">{duJour.map((e) => <LigneEvt key={e.id} e={e} onOuvrir={ouvrirEvt} />)}</ul>
             : <p className="muet petit">Rien ce jour-là.</p>}
         </section>
       )}
@@ -193,7 +199,7 @@ function Calendrier({ d, jour, setJour, filtre }) {
   const premier = depuisIso(mois + '-01');
   const decalage = (premier.getDay() + 6) % 7; // lundi = 0
   const nbJours = new Date(premier.getFullYear(), premier.getMonth() + 1, 0).getDate();
-  const parJour = joursDuMois(d.evenements, mois);
+  const parJour = joursDuMois({ ...d.evenements, ...soinsCommeEvts(d) }, mois);
   const ici = aujourdhui();
   const changer = (n) => { setMois(ajouter(mois + '-01', n, 'mois').slice(0, 7)); setJour(null); };
   const cases = [...Array(decalage).fill(null), ...Array.from({ length: nbJours }, (_, i) => `${mois}-${String(i + 1).padStart(2, '0')}`)];
