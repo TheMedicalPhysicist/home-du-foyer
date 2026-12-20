@@ -53,7 +53,8 @@ export default function App({ user, onLogout }) {
   const statut = erreur ? 'Problème de connexion' : etat.enAttente ? 'Enregistrement…' : etat.enLigne ? 'À jour sur vos deux téléphones' : 'Hors ligne : les changements partiront au retour du réseau';
   const pastille = erreur ? 'erreur' : etat.enAttente || !etat.enLigne ? 'enregistrement' : '';
   const ctx = { d: donnees, ecrire, qui, ouvrir, montrer };
-  const titre = onglet === 'accueil' ? (qui ? `Bonjour ${PERSONNES[qui]}` : 'Bonjour') : ONGLETS.find((o) => o[0] === onglet)[1];
+  const salut = new Date().getHours() >= 18 || new Date().getHours() < 4 ? 'Bonsoir' : 'Bonjour';
+  const titre = onglet === 'accueil' ? (qui ? `${salut} ${PERSONNES[qui]}` : salut) : ONGLETS.find((o) => o[0] === onglet)[1];
 
   return (
     <div className="appli">

@@ -4,7 +4,7 @@ import { aFaire, aVenir, compteurs, rappelsSoins, PERSONNES, tachesTriees, rache
 import { LigneTache, EditionTache } from './Taches.jsx';
 import { LigneEvt, EditionEvt } from './Agenda.jsx';
 import { Avatar, libelleSoin, etatSoin } from './Animaux.jsx';
-import { vibrer } from './ui.jsx';
+import { vibrer, useFete, Confettis } from './ui.jsx';
 
 export default function Accueil({ d, ecrire, qui, ouvrir, montrer }) {
   const [tache, setTache] = useState(null);
@@ -20,6 +20,7 @@ export default function Accueil({ d, ecrire, qui, ouvrir, montrer }) {
   const c = compteurs(d.faits, ici.slice(0, 7));
   const faitsJour = Object.values(d.faits).filter((f) => f.le === ici).length;
   const totalJour = faitsJour + taches.length;
+  const fete = useFete(taches.length);
   const retards = af.taches.filter((t) => t.etat === 'retard').length;
   const animaux = Object.entries(d.animaux).sort(([, a], [, b]) => (a.ordre || 0) - (b.ordre || 0));
   const soins = rappelsSoins(d.soins, ici);
@@ -119,14 +120,23 @@ export default function Accueil({ d, ecrire, qui, ouvrir, montrer }) {
         </section>
 
         <button className="carte grande-carte large compteur-mois" onClick={() => ouvrir('taches')}>
-          <span className="lbl">Tâches faites ce mois-ci</span>
-          <div className="duo">
-            <span><span className="chiffre c-flo">{c.flo}</span><span className="muet"> {PERSONNES.flo}</span></span>
-            <span><span className="chiffre c-laura">{c.laura}</span><span className="muet"> {PERSONNES.laura}</span></span>
+          <div className="titre-ligne pleine">
+            <span className="lbl">Tâches faites ce mois-ci</span>
+            <span className="petit muet">{c.flo + c.laura === 0 ? 'Le mois commence' : c.flo === c.laura ? 'Égalité parfaite 🤝' : `${PERSONNES[c.flo > c.laura ? 'flo' : 'laura']} mène de ${Math.abs(c.flo - c.laura)}`}</span>
           </div>
+          <div className="duo pleine">
+            <span className="chiffre c-flo">{c.flo}</span>
+            <span className="partage-taches">
+              <span className="fond-flo" style={{ flex: c.flo || (c.flo + c.laura ? 0 : 1) }} />
+              <span className="fond-laura" style={{ flex: c.laura || (c.flo + c.laura ? 0 : 1) }} />
+            </span>
+            <span className="chiffre c-laura">{c.laura}</span>
+          </div>
+          <div className="titre-ligne pleine petit"><b className="c-flo">{PERSONNES.flo}</b><b className="c-laura">{PERSONNES.laura}</b></div>
         </button>
       </div>
 
+      {fete && <Confettis />}
       {tache && <EditionTache id={tache} d={d} ecrire={ecrire} ctx={ctx} montrer={montrer} onFermer={() => setTache(null)} />}
       {evt && <EditionEvt init={evt} d={d} ecrire={ecrire} montrer={montrer} onFermer={() => setEvt(null)} />}
     </div>

@@ -185,6 +185,7 @@ function FicheAnimal({ id, d, ecrire, montrer, onFermer }) {
         <input className="in" value={a.veto || ''} onChange={(e) => maj('veto', e.target.value)} /></label>
       <label className="champ"><span className="lbl">Notes (allergies, traitement, assurance…)</span>
         <textarea className="in zone" rows={3} value={a.notes || ''} onChange={(e) => maj('notes', e.target.value)} /></label>
+      {!nouveau && <button className="btn-blanc" onClick={() => partagerFiche(a, id, d, montrer)}>📤 Partager la fiche (gardien, véto)</button>}
       {historique.length > 0 && (
         <div className="pile serre">
           <span className="lbl">Carnet de santé</span>
@@ -312,4 +313,30 @@ function EditionStock({ id, d, ecrire, montrer, onFermer }) {
       {s.durees?.length > 0 && <p className="petit muet">Durées réelles des derniers sacs : {s.durees.join(', ')} jours. La durée suit leur moyenne.</p>}
     </Feuille>
   );
+}
+
+/** Fiche texte à envoyer à un gardien ou au véto : identité, véto, prochains soins, notes. */
+export function texteFiche(a, id, d) {
+  const lignes = [`🐈 ${a.nom}`];
+  if (a.naissance) lignes.push(`Âge : ${age(a.naissance)} (né(e) le ${dateCourte(a.naissance, true)})`);
+  if (a.race) lignes.push(`Race, robe : ${a.race}`);
+  if (a.puce) lignes.push(`Puce : ${a.puce}`);
+  const poids = peseesDe(d.pesees, id).at(-1);
+  if (poids) lignes.push(`Poids : ${String(poids.kg).replace('.', ',')} kg (${dateCourte(poids.le, true)})`);
+  if (a.veto) lignes.push(`Vétérinaire : ${a.veto}`);
+  const soins = rappelsSoins(d.soins).filter((s) => s.animal === id);
+  if (soins.length) {
+    lignes.push('', 'Prochains soins :');
+    for (const s of soins) lignes.push(`- ${s.nom || typeSoin(s.type)[1]} : ${dateCourte(s.prochain, true)}`);
+  }
+  if (a.notes) lignes.push('', `Notes : ${a.notes}`);
+  return lignes.join('\n');
+}
+
+async function partagerFiche(a, id, d, montrer) {
+  const texte = texteFiche(a, id, d);
+  try {
+    if (navigator.share) await navigator.share({ title: `Fiche de ${a.nom}`, text: texte });
+    else { await navigator.clipboard.writeText(texte); montrer('Fiche copiée : collez-la dans un message.'); }
+  } catch (e) { if (e?.name !== 'AbortError') montrer('Partage impossible ici.'); }
 }

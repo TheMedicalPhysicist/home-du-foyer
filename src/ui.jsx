@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // Icônes au trait (24 × 24).
 export const IC = {
@@ -65,6 +65,34 @@ export function Compteur({ valeur, min = 1, max = 20, onChange, label }) {
       <button aria-label="Moins" disabled={valeur <= min} onClick={() => onChange(valeur - 1)}>−</button>
       <span aria-live="polite">{valeur}</span>
       <button aria-label="Plus" disabled={valeur >= max} onClick={() => onChange(valeur + 1)}>+</button>
+    </div>
+  );
+}
+
+/** Petite pluie de confettis quand `n` (le nombre de choses à faire) tombe à zéro. */
+export function useFete(n) {
+  const avant = useRef(n);
+  const [fete, setFete] = useState(false);
+  useEffect(() => {
+    if (avant.current > 0 && n === 0) {
+      setFete(true);
+      const t = setTimeout(() => setFete(false), 1800);
+      avant.current = n;
+      return () => clearTimeout(t);
+    }
+    avant.current = n;
+  }, [n]);
+  return fete;
+}
+
+const COULEURS_FETE = ['#2F5FE0', '#F7A24B', '#0F7A55', '#E84E8A', '#8E5CF0', '#12A5C9'];
+export function Confettis() {
+  const morceaux = Array.from({ length: 36 }, (_, i) => ({
+    x: Math.random() * 100, d: Math.random() * 0.4, r: Math.random() * 360, c: COULEURS_FETE[i % COULEURS_FETE.length], s: 6 + Math.random() * 6,
+  }));
+  return (
+    <div className="confettis" aria-hidden="true">
+      {morceaux.map((m, i) => <i key={i} style={{ left: `${m.x}%`, animationDelay: `${m.d}s`, background: m.c, width: m.s, height: m.s * 0.5, transform: `rotate(${m.r}deg)` }} />)}
     </div>
   );
 }

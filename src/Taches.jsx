@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { SUPPR, nouvelId } from './useHome.js';
 import { aujourdhui, quand, dateCourte, ecart } from './lib/dates.js';
 import { tachesTriees, compteurs, libelleFreq, FREQUENCES, PIECES, piece, PERSONNES, MODELES_TACHES, prochaine } from './lib/home.js';
-import { IC, Icone, Feuille } from './ui.jsx';
+import { IC, Icone, Feuille, useFete, Confettis } from './ui.jsx';
 import { faireTache } from './actions.js';
 
 export function libelleEtat(t) {
@@ -65,6 +65,7 @@ export default function Taches({ d, ecrire, qui, montrer }) {
   const mois = aujourdhui().slice(0, 7);
   const c = compteurs(d.faits, mois);
   const total = c.flo + c.laura;
+  const fete = useFete(toutes.filter((t) => t.jours <= 0).length);
   const enPause = Object.entries(d.taches).filter(([, t]) => t.pause);
   const changerVue = (v) => { setVue(v); localStorage.setItem('home-vue-taches', v); };
 
@@ -147,6 +148,7 @@ export default function Taches({ d, ecrire, qui, montrer }) {
       )}
       <button className="lien" onClick={() => setModeles(true)}>Ajouter des tâches courantes</button>
 
+      {fete && <Confettis />}
       {modeles && <Modeles d={d} ecrire={ecrire} onFermer={() => setModeles(false)} />}
       {edition && <EditionTache id={edition} d={d} ecrire={ecrire} ctx={ctx} montrer={montrer} onFermer={() => setEdition(null)} />}
     </div>

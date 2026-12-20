@@ -901,3 +901,11 @@ h3 { font-family: var(--titre); font-size: 17px; margin: 0; }
 .cal-points i { width: 6px; height: 6px; border-radius: 50%; background: var(--muet2); }
 .cal-points .pt-anniv { background: #E84E8A; } .cal-points .pt-vacances { background: #12A5C9; } .cal-points .pt-rdv { background: var(--flo); }
 .cal-points .pt-papier { background: var(--laura); } .cal-points .pt-fete { background: #8E5CF0; }
+.compteur-mois { min-height: 0; }
+.compteur-mois .duo { display: flex; align-items: center; gap: 14px; flex-wrap: nowrap; }
+.compteur-mois .partage-taches { flex: 1; height: 14px; border-radius: 7px; }
+.compteur-mois .chiffre { margin: 0; font-size: 34px; }
+.confettis { position: fixed; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; }
+.confettis i { position: absolute; top: -12px; border-radius: 2px; animation: tombe 1.6s cubic-bezier(.3,.6,.5,1) forwards; }
+@keyframes tombe { to { top: 105%; transform: rotate(540deg) translateX(30px); opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { .confettis { display: none; } }
