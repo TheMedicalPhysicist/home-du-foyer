@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { SUPPR, nouvelId } from './useHome.js';
 import { aujourdhui, quand, dateCourte, age } from './lib/dates.js';
-import { TYPES_SOINS, typeSoin, prochainPropose, rappelsSoins, peseesDe, etatStock, racheter } from './lib/home.js';
+import { telVeto, TYPES_SOINS, typeSoin, prochainPropose, rappelsSoins, peseesDe, etatStock, racheter } from './lib/home.js';
 import { IC, Icone, Feuille, vibrer } from './ui.jsx';
 import { photoReduite } from './actions.js';
 
@@ -92,7 +92,10 @@ export default function Animaux({ d, ecrire, montrer }) {
                   })}
                 </ul>
               ) : <p className="muet petit">Aucun soin à suivre pour l'instant.</p>}
-              <button className="ajout" onClick={() => setSoin({ animal: id })}>+ Soin ou visite</button>
+              <div className="actions-animal">
+                <button className="ajout" onClick={() => setSoin({ animal: id })}>+ Soin ou visite</button>
+                {telVeto(a.veto) && <a className="ajout lien-tel" href={`tel:${telVeto(a.veto)}`}>📞 Appeler le véto</a>}
+              </div>
             </section>
           );
         })}
@@ -351,3 +354,4 @@ function MiniCourbe({ valeurs }) {
     </svg>
   );
 }
+

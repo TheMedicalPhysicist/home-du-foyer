@@ -17,7 +17,7 @@ const ONGLETS = [
   ['agenda', 'Agenda', IC.agenda],
 ];
 const ONGLETS_HAUT = ['accueil', 'taches', 'animaux', 'agenda'].map((k) => ONGLETS.find((o) => o[0] === k));
-const THEMES = [['auto', 'Automatique'], ['clair', 'Clair'], ['sombre', 'Sombre'], ['neon', 'Néon tropical'], ['radio', 'Radiothérapie'], ['dentiste', 'Cabinet dentaire']];
+const THEMES = [['auto', 'Automatique'], ['clair', 'Clair'], ['sombre', 'Sombre'], ['neon', 'Néon tropical'], ['radio', 'Radiothérapie'], ['dentiste', 'Cabinet dentaire'], ['chalet', 'Noël au chalet'], ['aventure', 'Aventure pixel']];
 const AUTRES_APPLIS = [
   ['Budget du foyer', 'https://themedicalphysicist.github.io/budget-du-foyer/', '💶'],
   ['Repas et courses', 'https://themedicalphysicist.github.io/repas-et-courses/', '🧺'],

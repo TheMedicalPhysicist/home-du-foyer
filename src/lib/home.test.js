@@ -166,3 +166,11 @@ describe('calendrier et .ics', async () => {
     expect(texteIcs({ titre: 'Dentiste', date: '2026-12-24', heure: '17:30' })).toContain('DTSTART;TZID=Europe/Paris:20261224T173000');
   });
 });
+
+describe('véto', async () => {
+  const { telVeto } = await import('./home.js');
+  it('trouve le numéro', () => {
+    expect(telVeto('Clinique du Parc, 04 76 12.34.56')).toBe('0476123456');
+    expect(telVeto('Dr Martin')).toBe('');
+  });
+});

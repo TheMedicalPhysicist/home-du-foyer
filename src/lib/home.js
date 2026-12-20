@@ -226,3 +226,6 @@ export function aFaire(d, ref = aujourdhui()) {
   const rappels = aVenir(d.evenements, ref, 60).filter((e) => e.enCours || e.jours <= (e.rappel ?? typeEvt(e.type)[3].rappel));
   return { taches, soins, stocks, rappels };
 }
+
+/** Numéro de téléphone trouvé dans le champ « Vétérinaire » (ex. « Dr Martin 04 76 12 34 56 »). */
+export const telVeto = (t) => { const m = (t || '').match(/(\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}/); return m ? m[0].replace(/[\s.-]/g, '') : ''; };
