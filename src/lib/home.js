@@ -53,7 +53,11 @@ export const MODELES_TACHES = [
 ];
 
 /** Date à laquelle la tâche revient. Jamais faite : à faire dès son jour de départ. */
-export const prochaine = (t) => (t.derniere ? ajouter(t.derniere, t.freq?.n || 1, t.freq?.u || 'semaine') : (t.debut || t.creeLe || aujourdhui()));
+export function prochaine(t) {
+  const calcul = t.derniere ? ajouter(t.derniere, t.freq?.n || 1, t.freq?.u || 'semaine') : (t.debut || t.creeLe || aujourdhui());
+  // « Remettre à plus tard » : la date choisie l'emporte tant qu'elle est après la date calculée.
+  return t.reporte && t.reporte > calcul ? t.reporte : calcul;
+}
 
 /** À qui c'est le tour : la personne fixée, sinon l'autre que la dernière fois (« tour à tour »), sinon personne en particulier. */
 export function aQui(t) {

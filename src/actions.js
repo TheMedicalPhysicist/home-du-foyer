@@ -15,12 +15,14 @@ export function faireTache({ d, ecrire, montrer, qui }, id, par) {
   ecrire({
     [`taches.${id}.derniere`]: le,
     [`taches.${id}.dernierPar`]: p,
-    [`faits.${fid}`]: { t: id, nom: t.nom, par: p, le },
+    [`taches.${id}.reporte`]: SUPPR,
+    [`faits.${fid}`]: { t: id, nom: t.nom, par: p, le, h: new Date().toISOString() },
     ...Object.fromEntries(vieux.map((x) => [`faits.${x}`, SUPPR])),
   });
   montrer(`${t.nom} : fait${p ? ` par ${PERSONNES[p]}` : ''} ✓`, () => ecrire({
     [`taches.${id}.derniere`]: t.derniere || SUPPR,
     [`taches.${id}.dernierPar`]: t.dernierPar || SUPPR,
+    [`taches.${id}.reporte`]: t.reporte || SUPPR,
     [`faits.${fid}`]: SUPPR,
   }));
 }

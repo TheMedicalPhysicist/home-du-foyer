@@ -25,7 +25,11 @@ const AUTRES_APPLIS = [
 
 export default function App({ user, onLogout }) {
   const { donnees, etat, erreur, ecrire } = useHome(user);
-  const [onglet, setOnglet] = useState(() => sessionStorage.getItem('home-onglet') || 'accueil');
+  const [onglet, setOnglet] = useState(() => {
+    // Raccourcis de l'icône (appui long) : ?onglet=taches, animaux ou agenda.
+    const demande = new URLSearchParams(location.search).get('onglet');
+    return ['accueil', 'taches', 'animaux', 'agenda'].includes(demande) ? demande : sessionStorage.getItem('home-onglet') || 'accueil';
+  });
   const [menuOuvert, setMenuOuvert] = useState(false);
   const [toast, setToast] = useState(null);
   const [theme, setTheme] = useState(lireTheme());

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { SUPPR, nouvelId } from './useHome.js';
-import { aujourdhui, quand, dateCourte, ecart } from './lib/dates.js';
+import { aujourdhui, quand, dateCourte, ecart, ajouter } from './lib/dates.js';
 import { tachesTriees, compteurs, libelleFreq, FREQUENCES, PIECES, piece, PERSONNES, MODELES_TACHES, prochaine } from './lib/home.js';
 import { IC, Icone, Feuille, useFete, Confettis } from './ui.jsx';
 import { faireTache } from './actions.js';
@@ -111,6 +111,8 @@ export default function Taches({ d, ecrire, qui, montrer }) {
         </div>
       </div>
 
+      <Semaine taches={toutes} />
+
       <div className="barre-outils">
         <div className="segment petit-seg" role="group" aria-label="Classer">
           <button aria-pressed={vue === 'date'} onClick={() => changerVue('date')}>Par date</button>
@@ -146,6 +148,7 @@ export default function Taches({ d, ecrire, qui, montrer }) {
           </ul>
         </details>
       )}
+      <Journal faits={d.faits} />
       <button className="lien" onClick={() => setModeles(true)}>Ajouter des tâches courantes</button>
 
       {fete && <Confettis />}
@@ -193,6 +196,16 @@ export function EditionTache({ id, d, ecrire, ctx, montrer, onFermer }) {
           <div className="puces">
             {Object.entries(PERSONNES).map(([k, v]) => (
               <button key={k} className="puce" onClick={() => { faireTache(ctx, id, k); onFermer(); }}>✓ Fait par {v}</button>
+            ))}
+          </div>
+          <div className="puces">
+            {[[1, 'Demain'], [3, 'Dans 3 jours'], [7, 'Dans 1 semaine']].map(([n, l]) => (
+              <button key={n} className="puce pointillee" onClick={() => {
+                const avant = d.taches[id].reporte;
+                ecrire({ [`taches.${id}.reporte`]: ajouter(aujourdhui(), n) });
+                onFermer();
+                montrer(`${t.nom} : remis à ${l.toLowerCase()}.`, () => ecrire({ [`taches.${id}.reporte`]: avant || SUPPR }));
+              }}>⏰ {l}</button>
             ))}
           </div>
         </div>
@@ -257,5 +270,59 @@ function Modeles({ d, ecrire, onFermer }) {
         </label>
       ))}
     </Feuille>
+  );
+}
+
+const JOURS_C = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+
+/** Les 7 prochains jours : combien de tâches tombent chaque jour (les retards comptent pour aujourd'hui). */
+function Semaine({ taches }) {
+  const ici = aujourdhui();
+  const jours = Array.from({ length: 7 }, (_, i) => ajouter(ici, i));
+  const nb = (j, i) => taches.filter((t) => (i === 0 ? t.jours <= 0 : t.prochaine === j)).length;
+  const max = Math.max(1, ...jours.map(nb));
+  return (
+    <div className="carte semaine-taches" aria-label="Les 7 prochains jours">
+      {jours.map((j, i) => {
+        const n = nb(j, i);
+        return (
+          <div key={j} className={'sj' + (i === 0 ? ' auj' : '')}>
+            <span className="sj-barre"><span style={{ height: `${(n / max) * 100}%` }} /></span>
+            <b>{n || '·'}</b>
+            <span className="petit muet">{i === 0 ? "auj." : JOURS_C[new Date(j + 'T12:00').getDay()]}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ilYa(h) {
+  const m = Math.round((Date.now() - new Date(h)) / 60000);
+  if (m < 1) return "à l'instant";
+  if (m < 60) return `il y a ${m} min`;
+  if (m < 60 * 24) return `il y a ${Math.round(m / 60)} h`;
+  return quand(h.slice(0, 10));
+}
+
+/** Les dernières tâches faites, par qui et quand. */
+function Journal({ faits }) {
+  const liste = Object.values(faits || {}).sort((a, b) => (b.h || b.le).localeCompare(a.h || a.le)).slice(0, 8);
+  if (!liste.length) return null;
+  return (
+    <details className="carte placard journal">
+      <summary><b>Journal</b> <span className="muet">(dernières tâches faites)</span></summary>
+      <ul className="articles">
+        {liste.map((f, i) => (
+          <li key={i} className="article">
+            <span className={'point-qui ' + (f.par || 'personne')} aria-hidden="true">{f.par ? PERSONNES[f.par][0] : '?'}</span>
+            <span className="article-txt">
+              <span className="article-nom">{f.nom}</span>
+              <span className="article-sous">{f.par ? PERSONNES[f.par] : 'Quelqu\'un'} · {f.h ? ilYa(f.h) : quand(f.le)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

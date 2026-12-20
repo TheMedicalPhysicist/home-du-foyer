@@ -28,6 +28,7 @@ export function LigneEvt({ e, onOuvrir }) {
           <span className="article-sous">{sousEvt(e)}</span>
         </span>
       </button>
+      {(e.type === 'vacances' || e.type === 'fete') && !e.enCours && e.jours > 0 && e.jours <= 99 && <span className="compte-rebours">J-{e.jours}</span>}
       {e.qui && e.qui !== 'tous' && <span className={'tag ' + e.qui}>{PERSONNES[e.qui]}</span>}
     </li>
   );

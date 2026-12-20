@@ -909,3 +909,13 @@ h3 { font-family: var(--titre); font-size: 17px; margin: 0; }
 .confettis i { position: absolute; top: -12px; border-radius: 2px; animation: tombe 1.6s cubic-bezier(.3,.6,.5,1) forwards; }
 @keyframes tombe { to { top: 105%; transform: rotate(540deg) translateX(30px); opacity: .8; } }
 @media (prefers-reduced-motion: reduce) { .confettis { display: none; } }
+.semaine-taches { flex-direction: row; justify-content: space-between; gap: 4px; padding: 14px 16px; }
+.sj { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.sj-barre { width: 10px; height: 44px; border-radius: 5px; background: var(--gris); display: flex; align-items: flex-end; overflow: hidden; margin-bottom: 4px; }
+.sj-barre > span { width: 100%; background: var(--barre, var(--flo)); border-radius: 5px; transition: height .4s; }
+.sj.auj b { color: var(--flo-txt); }
+.sj.auj .sj-barre > span { background: var(--laura); }
+.point-qui { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; margin: 0 8px 0 4px; background: var(--gris); }
+.point-qui.flo { background: var(--flo-clair); color: var(--flo-txt); }
+.point-qui.laura { background: var(--laura-clair); color: var(--laura-txt); }
+.compte-rebours { font: 700 13px var(--titre); padding: 4px 9px; border-radius: 999px; background: var(--barre, var(--encre)); color: var(--sur-encre); margin-right: 6px; flex: none; }

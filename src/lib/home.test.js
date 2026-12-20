@@ -28,6 +28,10 @@ describe('tâches', () => {
     expect(etatTache(t, '2026-12-20')).toEqual({ jours: -1, etat: 'retard' });
     expect(prochaine({ freq: { n: 1, u: 'semaine' }, debut: '2026-12-22' })).toBe('2026-12-22');
   });
+  it('remettre à plus tard', () => {
+    expect(prochaine({ ...t, reporte: '2026-12-22' })).toBe('2026-12-22');
+    expect(prochaine({ ...t, reporte: '2026-12-10' })).toBe('2026-12-19');
+  });
   it('tour à tour : au tour de l\'autre', () => {
     expect(aQui(t)).toBe('laura');
     expect(aQui({ ...t, dernierPar: 'laura' })).toBe('flo');
