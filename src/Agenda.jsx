@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { SUPPR, nouvelId } from './useHome.js';
-import { aujourdhui, quand, dateCourte, dateLongue, depuisIso, nomMois } from './lib/dates.js';
-import { TYPES_EVT, typeEvt, aVenir, passes, ageFete, PERSONNES } from './lib/home.js';
+import { aujourdhui, quand, dateCourte, dateLongue, depuisIso, nomMois, ajouter, ecart } from './lib/dates.js';
+import { TYPES_EVT, typeEvt, aVenir, passes, ageFete, PERSONNES, joursDuMois } from './lib/home.js';
+import { fichierIcs } from './lib/ics.js';
 import { IC, Icone, Feuille } from './ui.jsx';
 
 export function sousEvt(e) {
@@ -34,8 +35,10 @@ export function LigneEvt({ e, onOuvrir }) {
 
 export default function Agenda({ d, ecrire, montrer }) {
   const [filtre, setFiltre] = useState('tout');
-  const [edition, setEdition] = useState(null); // id ou { nouveau: type }
+  const [edition, setEdition] = useState(null); // id ou { nouveau: type, date? }
+  const [jour, setJour] = useState(null);
   const liste = aVenir(d.evenements).filter((e) => filtre === 'tout' || e.type === filtre);
+  const duJour = jour ? Object.entries(joursDuMois(d.evenements, jour.slice(0, 7))[jour] || {}).map(([, e]) => ({ ...e, ...aVenirUn(e, jour) })).filter((e) => filtre === 'tout' || e.type === filtre) : [];
   const anciens = passes(d.evenements).filter((e) => filtre === 'tout' || e.type === filtre);
 
   // Regroupés par mois.
@@ -58,6 +61,18 @@ export default function Agenda({ d, ecrire, montrer }) {
         <button className="btn-noir avec-ico" onClick={() => setEdition({ nouveau: filtre === 'tout' ? 'rdv' : filtre })}><Icone d={IC.plus} taille={18} /> Ajouter</button>
       </div>
 
+      <Calendrier d={d} jour={jour} setJour={setJour} filtre={filtre} />
+      {jour && (
+        <section className="carte rayon" aria-label={dateLongue(jour)}>
+          <div className="titre-ligne">
+            <h2 className="rayon-titre mois-titre">{dateLongue(jour)}</h2>
+            <button className="ajout" onClick={() => setEdition({ nouveau: filtre === 'tout' ? 'rdv' : filtre, date: jour })}>+ Ce jour-là</button>
+          </div>
+          {duJour.length
+            ? <ul className="articles">{duJour.map((e) => <LigneEvt key={e.id} e={e} onOuvrir={setEdition} />)}</ul>
+            : <p className="muet petit">Rien ce jour-là.</p>}
+        </section>
+      )}
       {groupes.map((g) => (
         <section key={g.cle} className="carte rayon" aria-label={g.titre}>
           <h2 className="rayon-titre mois-titre">{g.titre}</h2>
@@ -104,7 +119,7 @@ export function EditionEvt({ init, d, ecrire, montrer, onFermer }) {
   const [e, setE] = useState(() => {
     if (!nouveau) return { ...d.evenements[init] };
     const ty = typeEvt(init.nouveau);
-    return { titre: '', type: ty[0], date: aujourdhui(), annuel: ty[3].annuel, anneeConnue: ty[0] === 'anniv', rappel: ty[3].rappel, qui: 'tous', notes: '' };
+    return { titre: '', type: ty[0], date: init.date || aujourdhui(), annuel: ty[3].annuel, anneeConnue: ty[0] === 'anniv', rappel: ty[3].rappel, qui: 'tous', notes: '' };
   });
   const maj = (champs) => setE({ ...e, ...champs });
   const ty = typeEvt(e.type);
@@ -158,9 +173,51 @@ export function EditionEvt({ init, d, ecrire, montrer, onFermer }) {
         <select className="in" value={e.rappel ?? ty[3].rappel} onChange={(ev) => maj({ rappel: Number(ev.target.value) })}>
           {RAPPELS.map(([n, l]) => <option key={n} value={n}>{l}</option>)}
         </select></label>
+      {!nouveau && (
+        <a className="btn-blanc lien-appli" href={fichierIcs(e)} download={`${e.titre || 'evenement'}.ics`}>📲 Ajouter au calendrier du téléphone</a>
+      )}
       {e.type === 'papier' && <p className="petit muet">Comptez large : un passeport ou une carte d'identité demande souvent plusieurs semaines de rendez-vous en mairie.</p>}
       <label className="champ"><span className="lbl">Notes</span>
         <textarea className="in zone" rows={2} value={e.notes || ''} placeholder={e.type === 'anniv' ? 'Idées de cadeau…' : 'Adresse, documents à prendre…'} onChange={(ev) => maj({ notes: ev.target.value })} /></label>
     </Feuille>
+  );
+}
+
+const aVenirUn = (e, jour) => ({ le: jour, jours: ecart(aujourdhui(), jour), enCours: false });
+const JOURS_COURTS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+
+/** Calendrier du mois : un point par événement, toucher un jour pour le voir. */
+function Calendrier({ d, jour, setJour, filtre }) {
+  const [mois, setMois] = useState(() => aujourdhui().slice(0, 7));
+  const premier = depuisIso(mois + '-01');
+  const decalage = (premier.getDay() + 6) % 7; // lundi = 0
+  const nbJours = new Date(premier.getFullYear(), premier.getMonth() + 1, 0).getDate();
+  const parJour = joursDuMois(d.evenements, mois);
+  const ici = aujourdhui();
+  const changer = (n) => { setMois(ajouter(mois + '-01', n, 'mois').slice(0, 7)); setJour(null); };
+  const cases = [...Array(decalage).fill(null), ...Array.from({ length: nbJours }, (_, i) => `${mois}-${String(i + 1).padStart(2, '0')}`)];
+  return (
+    <section className="carte calendrier" aria-label="Calendrier du mois">
+      <div className="titre-ligne">
+        <button className="rond" aria-label="Mois précédent" onClick={() => changer(-1)}><Icone d={IC.gauche} /></button>
+        <h2 className="mois-titre">{nomMois(premier.getMonth())} {premier.getFullYear()}</h2>
+        <button className="rond" aria-label="Mois suivant" onClick={() => changer(1)}><Icone d={IC.droite} /></button>
+      </div>
+      <div className="grille-cal" role="grid">
+        {JOURS_COURTS.map((j, i) => <span key={i} className="cal-entete" aria-hidden="true">{j}</span>)}
+        {cases.map((iso, i) => {
+          if (!iso) return <span key={'v' + i} />;
+          const evts = Object.values(parJour[iso] || {}).filter((e) => filtre === 'tout' || e.type === filtre);
+          return (
+            <button key={iso} className={'cal-jour' + (iso === ici ? ' auj' : '') + (iso === jour ? ' choisi' : '') + (iso < ici ? ' passe' : '')}
+              aria-label={`${dateLongue(iso)}${evts.length ? ` : ${evts.map((e) => e.titre).join(', ')}` : ''}`}
+              aria-pressed={iso === jour} onClick={() => setJour(iso === jour ? null : iso)}>
+              <span>{Number(iso.slice(8))}</span>
+              <span className="cal-points">{evts.slice(0, 3).map((e, k) => <i key={k} className={'pt-' + e.type} />)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }

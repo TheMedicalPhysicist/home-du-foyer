@@ -187,6 +187,21 @@ export function aVenir(evenements, ref = aujourdhui(), horizon = 400) {
     .sort((a, b) => a.jours - b.jours || a.titre.localeCompare(b.titre, 'fr'));
 }
 
+/** Événements de chaque jour d'un mois (« AAAA-MM ») : { 'AAAA-MM-JJ': { id: evt } }. Les vacances couvrent chaque jour. */
+export function joursDuMois(evenements, mois) {
+  const debut = `${mois}-01`;
+  const out = {};
+  for (const [id, e] of Object.entries(evenements || {})) {
+    const le = e.annuel ? occurrence(e, debut) : e.date;
+    const fin = !e.annuel && e.fin && e.fin > e.date ? e.fin : le;
+    for (let j = le; j <= fin; j = ajouter(j, 1)) {
+      if (j.startsWith(mois)) (out[j] ||= {})[id] = { id, ...e };
+      if (j > `${mois}-31`) break;
+    }
+  }
+  return out;
+}
+
 export const passes = (evenements, ref = aujourdhui()) => Object.entries(evenements || {})
   .filter(([, e]) => !e.annuel && (e.fin || e.date) < ref)
   .map(([id, e]) => ({ id, ...e }))

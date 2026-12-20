@@ -888,3 +888,16 @@ h3 { font-family: var(--titre); font-size: 17px; margin: 0; }
 .jour-resume { display: flex; align-items: center; gap: 16px; }
 .anneau-jour { position: relative; width: 64px; height: 64px; flex: none; }
 .anneau-jour > span { position: absolute; inset: 0; display: grid; place-items: center; font: 700 13px var(--titre); }
+.calendrier { gap: 8px; }
+.calendrier .titre-ligne { flex-wrap: nowrap; }
+.grille-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-entete { text-align: center; font-size: 12px; font-weight: 700; color: var(--muet2); padding: 4px 0; }
+.cal-jour { aspect-ratio: 1 / 1; max-height: 64px; border: 0; border-radius: 12px; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-weight: 600; font-size: 15px; }
+.cal-jour:hover { background: var(--carte2); }
+.cal-jour.passe { color: var(--muet2); }
+.cal-jour.auj > span:first-child { background: var(--encre); color: var(--sur-encre); border-radius: 50%; width: 28px; height: 28px; display: grid; place-items: center; }
+.cal-jour.choisi { background: var(--flo-clair); color: var(--flo-txt); }
+.cal-points { display: flex; gap: 3px; height: 6px; }
+.cal-points i { width: 6px; height: 6px; border-radius: 50%; background: var(--muet2); }
+.cal-points .pt-anniv { background: #E84E8A; } .cal-points .pt-vacances { background: #12A5C9; } .cal-points .pt-rdv { background: var(--flo); }
+.cal-points .pt-papier { background: var(--laura); } .cal-points .pt-fete { background: #8E5CF0; }

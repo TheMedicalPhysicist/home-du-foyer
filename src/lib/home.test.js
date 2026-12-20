@@ -139,3 +139,23 @@ describe('notification du matin', async () => {
     expect(recapitulatif({ taches: {} }, 'flo', '2026-12-20')).toBeNull();
   });
 });
+
+describe('calendrier et .ics', async () => {
+  const { joursDuMois } = await import('./home.js');
+  const { texteIcs } = await import('./ics.js');
+  it('place les événements sur les jours du mois', () => {
+    const j = joursDuMois({
+      a: { titre: 'Laura', type: 'anniv', date: '1995-03-14', annuel: true },
+      v: { titre: 'Ski', type: 'vacances', date: '2027-02-27', fin: '2027-03-02' },
+    }, '2027-03');
+    expect(Object.keys(j).sort()).toEqual(['2027-03-01', '2027-03-02', '2027-03-14']);
+  });
+  it('fichier .ics', () => {
+    const t = texteIcs({ titre: 'Laura', type: 'anniv', date: '1995-03-14', annuel: true, rappel: 7 }, new Date('2026-12-20T10:00:00Z'));
+    expect(t).toContain('DTSTART;VALUE=DATE:19950314');
+    expect(t).toContain('RRULE:FREQ=YEARLY');
+    expect(t).toContain('SUMMARY:Anniversaire de Laura');
+    expect(t).toContain('TRIGGER:-P7D');
+    expect(texteIcs({ titre: 'Dentiste', date: '2026-12-24', heure: '17:30' })).toContain('DTSTART;TZID=Europe/Paris:20261224T173000');
+  });
+});
