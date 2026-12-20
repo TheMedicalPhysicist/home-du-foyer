@@ -151,6 +151,7 @@ export default function Taches({ d, ecrire, qui, montrer }) {
         </details>
       )}
       <Journal faits={d.faits} />
+      <Absence d={d} ecrire={ecrire} montrer={montrer} />
       <button className="lien" onClick={() => setModeles(true)}>Ajouter des tâches courantes</button>
 
       {fete && <Confettis />}
@@ -326,5 +327,32 @@ function Journal({ faits }) {
         ))}
       </ul>
     </details>
+  );
+}
+
+/** Avant de partir : toutes les tâches qui tomberaient pendant l'absence sont remises au jour du retour. */
+function Absence({ d, ecrire, montrer }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [retour, setRetour] = useState(() => ajouter(aujourdhui(), 7));
+  const concernees = tachesTriees(d.taches).filter((t) => t.prochaine < retour);
+  const partir = () => {
+    const avant = Object.fromEntries(concernees.map((t) => [`taches.${t.id}.reporte`, d.taches[t.id].reporte || SUPPR]));
+    ecrire(Object.fromEntries(concernees.map((t) => [`taches.${t.id}.reporte`, retour])));
+    setOuvert(false);
+    montrer(`${concernees.length} tâche${concernees.length > 1 ? 's' : ''} remise${concernees.length > 1 ? 's' : ''} au ${dateCourte(retour)}. Bonnes vacances !`, () => ecrire(avant));
+  };
+  return (
+    <>
+      <button className="lien" onClick={() => setOuvert(true)}>🧳 On part quelques jours</button>
+      {ouvert && (
+        <Feuille titre="On part quelques jours" onFermer={() => setOuvert(false)}
+          pied={<><button className="lien" onClick={() => setOuvert(false)}>Annuler</button><button className="btn-noir" disabled={!concernees.length} onClick={partir}>Remettre {concernees.length} tâche{concernees.length > 1 ? 's' : ''}</button></>}>
+          <p className="muet">Les tâches qui tomberaient pendant votre absence reviendront le jour du retour, au lieu de s'accumuler en retard.</p>
+          <label className="champ"><span className="lbl">Retour le</span>
+            <input className="in" type="date" min={ajouter(aujourdhui(), 1)} value={retour} onChange={(e) => setRetour(e.target.value || ajouter(aujourdhui(), 1))} /></label>
+          <p className="petit muet">Pensez au gardien des chats : sa fiche se partage depuis l'onglet Animaux.</p>
+        </Feuille>
+      )}
+    </>
   );
 }

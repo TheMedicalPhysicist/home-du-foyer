@@ -49,6 +49,7 @@ export default function Accueil({ d, ecrire, qui, ouvrir, montrer }) {
   return (
     <div className="pile large">
       <p className="muet">{dateLongue(ici).replace(/^./, (x) => x.toUpperCase())}</p>
+      <ConseilInstallation />
       <div className="cartes">
         <section className="carte grande-carte large accueil-taches" aria-label="À faire aujourd'hui">
           <div className="titre-ligne pleine">
@@ -156,5 +157,19 @@ function Anneau({ fait, total }) {
       </svg>
       <span>{Math.round(pct * 100)}%</span>
     </span>
+  );
+}
+
+/** Sur iPhone, dans Safari : rappel d'ajouter l'appli à l'écran d'accueil (notifications, plein écran). */
+function ConseilInstallation() {
+  const [vu, setVu] = useState(() => localStorage.getItem('home-conseil-install') === '1');
+  const iphone = /iphone|ipad/i.test(navigator.userAgent);
+  const installee = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone;
+  if (vu || !iphone || installee) return null;
+  return (
+    <div className="bandeau rappel" role="note">
+      <span>📲 Pour l'avoir comme une vraie appli (et recevoir les rappels), touchez <b>Partager</b> puis <b>Sur l'écran d'accueil</b>.</span>
+      <button className="lien" onClick={() => { localStorage.setItem('home-conseil-install', '1'); setVu(true); }}>Compris</button>
+    </div>
   );
 }
