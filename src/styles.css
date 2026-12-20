@@ -874,3 +874,17 @@ h3 { font-family: var(--titre); font-size: 17px; margin: 0; }
 .avec-emoji > .pile { min-width: 0; flex: 1; }
 .avec-emoji .article-sous { white-space: normal; }
 @media (max-width: 700px) { .barre-outils > .puces.defile { flex-basis: 100%; } }
+
+/* Ligne de tâche : glisser pour faire, coche animée */
+.tache { position: relative; overflow: hidden; touch-action: pan-y; }
+.tache .glisse { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; background: var(--carte); transition: transform .25s cubic-bezier(.2,.8,.2,1); position: relative; z-index: 1; }
+.glisse-fond { position: absolute; inset: 0; display: flex; align-items: center; padding-left: 18px; background: var(--vert); color: #fff; font-weight: 700; border-radius: 12px; }
+.tache.fini .rond-coche { background: var(--vert); border-color: var(--vert); color: #fff; animation: coche-pop .42s cubic-bezier(.2,1.6,.4,1); }
+.tache.fini .article-nom { text-decoration: line-through; color: var(--muet2); transition: color .2s; }
+.tache.fini .glisse { animation: ligne-part .42s ease-in forwards; }
+@keyframes coche-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes ligne-part { 0%, 55% { opacity: 1; } 100% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .tache.fini .rond-coche, .tache.fini .glisse { animation: none; } }
+.jour-resume { display: flex; align-items: center; gap: 16px; }
+.anneau-jour { position: relative; width: 64px; height: 64px; flex: none; }
+.anneau-jour > span { position: absolute; inset: 0; display: grid; place-items: center; font: 700 13px var(--titre); }

@@ -18,6 +18,9 @@ export default function Accueil({ d, ecrire, qui, ouvrir, montrer }) {
   const prochaines = tachesTriees(d.taches, ici).filter((t) => t.jours > 0).slice(0, 3);
   const evts = aVenir(d.evenements, ici, 120).slice(0, 4);
   const c = compteurs(d.faits, ici.slice(0, 7));
+  const faitsJour = Object.values(d.faits).filter((f) => f.le === ici).length;
+  const totalJour = faitsJour + taches.length;
+  const retards = af.taches.filter((t) => t.etat === 'retard').length;
   const animaux = Object.entries(d.animaux).sort(([, a], [, b]) => (a.ordre || 0) - (b.ordre || 0));
   const soins = rappelsSoins(d.soins, ici);
   const vide = !Object.keys(d.taches).length && !Object.keys(d.animaux).length && !Object.keys(d.evenements).length;
@@ -53,7 +56,13 @@ export default function Accueil({ d, ecrire, qui, ouvrir, montrer }) {
           </div>
           {taches.length ? (
             <>
-              <div className="chiffre">{taches.length}<span className="apres"> tâche{taches.length > 1 ? 's' : ''}{af.taches.some((t) => t.etat === 'retard') ? ' dont des retards' : ''}</span></div>
+              <div className="jour-resume">
+                <Anneau fait={faitsJour} total={totalJour} />
+                <span className="pile serre">
+                  <span className="chiffre">{taches.length}<span className="apres"> à faire</span></span>
+                  <span className="muet petit">{faitsJour ? `${faitsJour} déjà faite${faitsJour > 1 ? 's' : ''} aujourd'hui` : 'Glissez une tâche vers la droite pour la cocher'}{retards ? ` · ${retards} en retard` : ''}</span>
+                </span>
+              </div>
               <ul className="articles pleine">
                 {taches.slice(0, 6).map((t) => <LigneTache key={t.id} t={t} ctx={ctx} onOuvrir={setTache} />)}
               </ul>
@@ -61,7 +70,10 @@ export default function Accueil({ d, ecrire, qui, ouvrir, montrer }) {
             </>
           ) : (
             <>
-              <div className="chiffre">Tout est fait 🎉</div>
+              <div className="jour-resume">
+                <Anneau fait={faitsJour || 1} total={faitsJour || 1} />
+                <span className="chiffre">Tout est fait 🎉</span>
+              </div>
               {prochaines.length > 0 && <span className="muet">Ensuite : {prochaines.map((t) => t.nom).join(', ')}.</span>}
             </>
           )}
@@ -118,5 +130,21 @@ export default function Accueil({ d, ecrire, qui, ouvrir, montrer }) {
       {tache && <EditionTache id={tache} d={d} ecrire={ecrire} ctx={ctx} montrer={montrer} onFermer={() => setTache(null)} />}
       {evt && <EditionEvt init={evt} d={d} ecrire={ecrire} montrer={montrer} onFermer={() => setEvt(null)} />}
     </div>
+  );
+}
+
+/** Anneau de progression du jour. */
+function Anneau({ fait, total }) {
+  const r = 26, c = 2 * Math.PI * r;
+  const pct = total ? fait / total : 0;
+  return (
+    <span className="anneau-jour" role="img" aria-label={`${fait} sur ${total} faites aujourd'hui`}>
+      <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+        <circle cx="32" cy="32" r={r} fill="none" stroke="var(--gris)" strokeWidth="7" />
+        <circle cx="32" cy="32" r={r} fill="none" stroke="var(--vert)" strokeWidth="7" strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - pct)} transform="rotate(-90 32 32)" style={{ transition: 'stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1)' }} />
+      </svg>
+      <span>{Math.round(pct * 100)}%</span>
+    </span>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { SUPPR, nouvelId } from './useHome.js';
 import { aujourdhui, quand, dateCourte, ecart } from './lib/dates.js';
 import { tachesTriees, compteurs, libelleFreq, FREQUENCES, PIECES, piece, PERSONNES, MODELES_TACHES, prochaine } from './lib/home.js';
@@ -11,21 +11,45 @@ export function libelleEtat(t) {
   return quand(t.prochaine);
 }
 
-/** Une ligne de tâche : rond à cocher (fait) et nom (ouvre la fiche). */
+/** Une ligne de tâche : rond à cocher (fait), nom (ouvre la fiche). Glisser vers la droite = fait. */
 export function LigneTache({ t, ctx, onOuvrir, sansPiece }) {
   const p = piece(t.piece);
+  const [fini, setFini] = useState(false);
+  const [dx, setDx] = useState(0);
+  const depart = useRef(null);
+  const finir = () => {
+    if (fini) return;
+    setFini(true);
+    // Le temps de voir la coche se remplir avant que la ligne ne change de place.
+    setTimeout(() => { faireTache(ctx, t.id); setFini(false); setDx(0); }, 420);
+  };
+  const toucher = {
+    onPointerDown: (e) => { if (e.pointerType !== 'mouse') depart.current = { x: e.clientX, y: e.clientY, actif: false }; },
+    onPointerMove: (e) => {
+      const d = depart.current;
+      if (!d) return;
+      const x = e.clientX - d.x, y = e.clientY - d.y;
+      if (!d.actif && Math.abs(y) > 12) { depart.current = null; setDx(0); return; }
+      if (x > 10) { d.actif = true; setDx(Math.min(x, 140)); }
+    },
+    onPointerUp: () => { const d = depart.current; depart.current = null; if (d?.actif && dx > 90) finir(); else setDx(0); },
+    onPointerCancel: () => { depart.current = null; setDx(0); },
+  };
   return (
-    <li className={'article tache e-' + t.etat}>
-      <button className="case-cocher" aria-label={`${t.nom} : marquer comme fait`} onClick={() => faireTache(ctx, t.id)}>
-        <span className="rond-coche" />
-      </button>
-      <button className="article-txt" onClick={() => onOuvrir(t.id)}>
-        <span className="article-nom">{sansPiece ? '' : <span aria-hidden="true">{p[2]} </span>}{t.nom}</span>
-        <span className="article-sous">
-          <span className={'echeance e-' + t.etat}>{libelleEtat(t)}</span> · {libelleFreq(t.freq)}
-        </span>
-      </button>
-      {t.aQui && <span className={'tag ' + t.aQui}>{PERSONNES[t.aQui]}</span>}
+    <li className={'article tache e-' + t.etat + (fini ? ' fini' : '')} {...toucher}>
+      <span className="glisse-fond" aria-hidden="true" style={{ opacity: Math.min(1, dx / 90) }}>✓ Fait</span>
+      <div className="glisse" style={dx ? { transform: `translateX(${dx}px)`, transition: 'none' } : undefined}>
+        <button className="case-cocher" aria-label={`${t.nom} : marquer comme fait`} onClick={finir}>
+          <span className="rond-coche">{fini && <Icone d={IC.check} taille={16} />}</span>
+        </button>
+        <button className="article-txt" onClick={() => !dx && onOuvrir(t.id)}>
+          <span className="article-nom">{sansPiece ? '' : <span aria-hidden="true">{p[2]} </span>}{t.nom}</span>
+          <span className="article-sous">
+            <span className={'echeance e-' + t.etat}>{libelleEtat(t)}</span> · {libelleFreq(t.freq)}
+          </span>
+        </button>
+        {t.aQui && <span className={'tag ' + t.aQui}>{PERSONNES[t.aQui]}</span>}
+      </div>
     </li>
   );
 }
