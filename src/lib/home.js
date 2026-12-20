@@ -89,6 +89,14 @@ export function compteurs(faits, mois) {
   return c;
 }
 
+/** Tâches faites par chacun sur les `n` derniers mois (du plus ancien au plus récent). */
+export function parMois(faits, ref = aujourdhui(), n = 6) {
+  return Array.from({ length: n }, (_, i) => {
+    const mois = ajouter(`${ref.slice(0, 7)}-01`, i - n + 1, 'mois').slice(0, 7);
+    return { mois, ...compteurs(faits, mois) };
+  });
+}
+
 /** Historique des « fait » plus vieux que `jours` : à effacer pour garder le document léger. */
 export const faitsAnciens = (faits, ref = aujourdhui(), jours = 400) => Object.entries(faits || {})
   .filter(([, f]) => f.le && ecart(f.le, ref) > jours).map(([id]) => id);

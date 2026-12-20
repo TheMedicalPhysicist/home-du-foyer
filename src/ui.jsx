@@ -38,6 +38,14 @@ export const vibrer = () => { try { navigator.vibrate?.(8); } catch { /* rien */
 /** Feuille qui monte du bas sur téléphone, fenêtre centrée sur ordinateur. Échap ou clic dehors pour fermer. */
 export function Feuille({ titre, onFermer, children, pied, large }) {
   const ref = useRef(null);
+  // Tirer la feuille vers le bas par son en-tête pour la fermer (comme sur iPhone).
+  const [dy, setDy] = useState(0);
+  const y0 = useRef(null);
+  const tirer = {
+    onTouchStart: (e) => { y0.current = e.touches[0].clientY; },
+    onTouchMove: (e) => { if (y0.current != null) setDy(Math.max(0, e.touches[0].clientY - y0.current)); },
+    onTouchEnd: () => { y0.current = null; if (dy > 90) onFermer(); else setDy(0); },
+  };
   useEffect(() => {
     const t = (e) => e.key === 'Escape' && onFermer();
     document.addEventListener('keydown', t);
@@ -47,8 +55,9 @@ export function Feuille({ titre, onFermer, children, pied, large }) {
   }, []); // eslint-disable-line
   return (
     <div className="voile" onClick={onFermer}>
-      <div ref={ref} className={'feuille-bas' + (large ? ' large' : '')} role="dialog" aria-modal="true" aria-label={titre} onClick={(e) => e.stopPropagation()}>
-        <div className="feuille-tete">
+      <div ref={ref} style={dy ? { transform: `translateY(${dy}px)`, transition: 'none' } : undefined} className={'feuille-bas' + (large ? ' large' : '')} role="dialog" aria-modal="true" aria-label={titre} onClick={(e) => e.stopPropagation()}>
+        <div className="feuille-tete" {...tirer}>
+          <span className="poignee" aria-hidden="true" />
           <h2>{titre}</h2>
           <button className="rond" aria-label="Fermer" onClick={onFermer}><Icone d={IC.fermer} taille={20} /></button>
         </div>

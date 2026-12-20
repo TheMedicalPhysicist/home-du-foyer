@@ -1035,3 +1035,11 @@ h3 { font-family: var(--titre); font-size: 17px; margin: 0; }
 :root[data-theme="aventure"] .personne { border-radius: 4px; border: 2px solid #1B1B2F; }
 .actions-animal { display: flex; flex-wrap: wrap; gap: 8px; }
 .lien-tel { display: inline-flex; align-items: center; text-decoration: none; color: var(--encre); }
+.feuille-tete { position: relative; }
+.poignee { display: none; position: absolute; top: 7px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--bord); }
+.feuille-bas { transition: transform .2s ease-out; }
+@media (max-width: 760px) { .poignee { display: block; } }
+.bilan-mois { display: flex; justify-content: space-between; gap: 8px; padding-top: 12px; }
+.bm { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.bm-barres { height: 110px; display: flex; align-items: flex-end; gap: 3px; }
+.bm-barres > span { width: 12px; min-height: 2px; border-radius: 4px 4px 0 0; transition: height .4s; }

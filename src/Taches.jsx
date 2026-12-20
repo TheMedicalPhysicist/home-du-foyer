@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { SUPPR, nouvelId } from './useHome.js';
-import { aujourdhui, quand, dateCourte, ecart, ajouter } from './lib/dates.js';
-import { tachesTriees, compteurs, libelleFreq, FREQUENCES, PIECES, piece, PERSONNES, MODELES_TACHES, prochaine } from './lib/home.js';
+import { aujourdhui, quand, dateCourte, ecart, ajouter, nomMois } from './lib/dates.js';
+import { parMois, tachesTriees, compteurs, libelleFreq, FREQUENCES, PIECES, piece, PERSONNES, MODELES_TACHES, prochaine } from './lib/home.js';
 import { IC, Icone, Feuille, useFete, Confettis } from './ui.jsx';
 import { faireTache } from './actions.js';
 
@@ -150,7 +150,8 @@ export default function Taches({ d, ecrire, qui, montrer }) {
           </ul>
         </details>
       )}
-      <Journal faits={d.faits} />
+      <Journal faits={d.faits} taches={d.taches} />
+      <Bilan faits={d.faits} />
       <Absence d={d} ecrire={ecrire} montrer={montrer} />
       <button className="lien" onClick={() => setModeles(true)}>Ajouter des tâches courantes</button>
 
@@ -309,7 +310,7 @@ function ilYa(h) {
 }
 
 /** Les dernières tâches faites, par qui et quand. */
-function Journal({ faits }) {
+function Journal({ faits, taches }) {
   const liste = Object.values(faits || {}).sort((a, b) => (b.h || b.le).localeCompare(a.h || a.le)).slice(0, 8);
   if (!liste.length) return null;
   return (
@@ -320,7 +321,7 @@ function Journal({ faits }) {
           <li key={i} className="article">
             <span className={'point-qui ' + (f.par || 'personne')} aria-hidden="true">{f.par ? PERSONNES[f.par][0] : '?'}</span>
             <span className="article-txt">
-              <span className="article-nom">{f.nom}</span>
+              <span className="article-nom">{f.nom || taches?.[f.t]?.nom || "Tâche"}</span>
               <span className="article-sous">{f.par ? PERSONNES[f.par] : 'Quelqu\'un'} · {f.h ? ilYa(f.h) : quand(f.le)}</span>
             </span>
           </li>
@@ -354,5 +355,29 @@ function Absence({ d, ecrire, montrer }) {
         </Feuille>
       )}
     </>
+  );
+}
+
+/** Qui a fait combien de tâches, mois par mois. */
+function Bilan({ faits }) {
+  const mois = parMois(faits);
+  const max = Math.max(1, ...mois.flatMap((m) => [m.flo, m.laura]));
+  if (!mois.some((m) => m.flo + m.laura)) return null;
+  const tot = mois.reduce((a, m) => ({ flo: a.flo + m.flo, laura: a.laura + m.laura }), { flo: 0, laura: 0 });
+  return (
+    <details className="carte placard">
+      <summary><b>Bilan des 6 derniers mois</b> <span className="muet">(Flo {tot.flo} · Laura {tot.laura})</span></summary>
+      <div className="bilan-mois" role="img" aria-label={mois.map((m) => `${nomMois(Number(m.mois.slice(5)) - 1)} : Flo ${m.flo}, Laura ${m.laura}`).join(' ; ')}>
+        {mois.map((m) => (
+          <div key={m.mois} className="bm">
+            <div className="bm-barres">
+              <span className="fond-flo" style={{ height: `${(m.flo / max) * 100}%` }} title={`Flo ${m.flo}`} />
+              <span className="fond-laura" style={{ height: `${(m.laura / max) * 100}%` }} title={`Laura ${m.laura}`} />
+            </div>
+            <span className="petit muet">{nomMois(Number(m.mois.slice(5)) - 1).slice(0, 4)}.</span>
+          </div>
+        ))}
+      </div>
+    </details>
   );
 }

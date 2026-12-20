@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ajouter, ecart, quand, age } from './dates.js';
-import { prochaine, aQui, etatTache, tachesTriees, compteurs, rappelsSoins, prochainPropose, etatStock, racheter, occurrence, ageFete, aVenir, aFaire, passes } from './home.js';
+import { parMois, prochaine, aQui, etatTache, tachesTriees, compteurs, rappelsSoins, prochainPropose, etatStock, racheter, occurrence, ageFete, aVenir, aFaire, passes } from './home.js';
 
 describe('dates', () => {
   it('ajoute jours, semaines, mois et années', () => {
@@ -49,6 +49,11 @@ describe('tâches', () => {
       d: { nom: 'D', freq: { n: 1, u: 'jour' }, derniere: '2026-12-01', pause: true },
     }, '2026-12-20');
     expect(l.map((x) => x.id)).toEqual(['b', 'c', 'a']);
+  });
+  it('six derniers mois', () => {
+    const r = parMois({ x: { par: 'flo', le: '2026-12-02' }, y: { par: 'laura', le: '2026-08-03' } }, '2026-12-20');
+    expect(r.map((m) => m.mois)).toEqual(['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
+    expect(r[1]).toEqual({ mois: '2026-08', flo: 0, laura: 1 });
   });
   it('compteurs du mois', () => {
     expect(compteurs({ x: { par: 'flo', le: '2026-12-02' }, y: { par: 'laura', le: '2026-12-03' }, z: { par: 'flo', le: '2026-11-30' } }, '2026-12')).toEqual({ flo: 1, laura: 1 });
