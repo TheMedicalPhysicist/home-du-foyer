@@ -1,9 +1,11 @@
 // Service worker minimal : met en cache les fichiers de l'appli uniquement.
 // Les données passent par Firestore, qui a son propre cache hors ligne.
-const CACHE = 'home-v1';
+// Les trois applis du foyer partagent l'adresse themedicalphysicist.github.io, donc le même stockage de caches :
+// on ne supprime que les anciennes versions de Home (préfixe « home- »), jamais celles du budget ou des courses.
+const CACHE = 'home-v2';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('home-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
